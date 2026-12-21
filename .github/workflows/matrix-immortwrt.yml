@@ -3,7 +3,7 @@
 # Description: Use Releases file to packaging
 # Cron: min (0 - 59) / hour (0 - 23) / day of month (1 - 31) / month (1 - 12) / day of week (0 - 6)(Sunday - Saturday)
 #========================================================================================================================
-name: ax6-immortalwrt【三联编】
+name: ax6-immortalwrt【二联编】
 
 on:
   #对应的是 UTC 时间，需要转换，0 代表北京时间8点，每个月2日/15日12点编译一次
@@ -16,7 +16,7 @@ env:
   CORE_NAME: Redmi-AX6
   CORE_THEME: material
   #CORE_URL: https://github.com/VIKINGYFY/immortalwrt
-  CORE_URL: https://github.com/LiBwrt/openwrt-6.x
+  CORE_URL: https://github.com/LiBwrt/LibWrt
   #源码版本
   CORE_BRANCH: 25.12-nss
   CORE_IP: 192.168.31.1
@@ -59,14 +59,14 @@ env:
 jobs:
   union_core:
     name: ${{ matrix.config_type }} 固件编译
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         config_type:
           - 6.1-pub.config
           - 6.1-tiny.config
-          - 6.1-diy.config
+          #- 6.1-diy.config
 
     steps:
       - name: 清理服务器空间(Ubuntu)
@@ -105,7 +105,7 @@ jobs:
         run: |
           echo "警告⚠"
           echo "分配的服务器性能有限，若选择的插件过多，务必注意CPU性能！"
-          echo -e "已知CPU型号（降序）： 9V74 7763，8370C，8272CL，8171M，E5-2673 \n"
+          echo -e "已知CPU型号（降序）：  9V45 9V74 7763，8370C，8272CL，8171M，E5-2673 \n"
           echo "--------------------------CPU信息--------------------------"
           echo "CPU物理数量：$(cat /proc/cpuinfo | grep "physical id" | sort | uniq | wc -l)"
           echo -e "CPU核心信息：$(cat /proc/cpuinfo | grep name | cut -f2 -d: | uniq -c) \n"
@@ -119,23 +119,23 @@ jobs:
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
-          sudo -E apt-get -qq update --fix-missing
-          sudo -E apt-get -qq full-upgrade
+          sudo -E apt -yqq purge firefox
+          sudo -E apt -yqq update
+          sudo -E apt -yqq full-upgrade
+          sudo -E apt -yqq autoremove --purge
+          sudo -E apt -yqq autoclean
+          sudo -E apt -yqq clean
+          sudo -E apt -yqq install dos2unix libfuse-dev libxml2-dev python3-setools python3-setuptools libffi-dev pkg-config lib32z1-dev libpcre2-dev
+          sudo bash -c 'bash <(curl -sL https://build-scripts.immortalwrt.org/init_build_environment.sh)'
           
-          if [[ "${{ env.CORE_BRANCH }}" == *"openwrt-24.10"* ]]; then
-            sudo -E apt-get -qq install -y $(curl -fsSL https://raw.githubusercontent.com/rmoyulong/AX6-Actions_Lede/master/Ubuntu-2410.txt)
-           else
-            sudo -E apt-get -y install $(cat $GITHUB_WORKSPACE/Ubuntu-2204.txt)           
-          fi
-          
-          sudo -E apt-get -qq autoremove --purge
-          sudo -E apt-get -qq clean
+          sudo -E systemctl daemon-reload
+          sudo -E timedatectl set-timezone "Asia/Shanghai"
           sudo -E systemctl daemon-reload
           sudo timedatectl set-timezone "$TZ"
           sudo mkdir -p /workdir
           sudo chown $USER:$GROUPS /workdir
           echo "status=success" >> ${GITHUB_OUTPUT}
-          df -Th               
+          df -Th              
 
       - name: 初始化变量
         run: |
@@ -175,7 +175,7 @@ jobs:
             CORE_header="header/qualcommax_ipq807x_DEVICE_redmi_ax6-stock.config"
             echo "CORE_header=$CORE_header" >> $GITHUB_ENV
           elif [[ "${{ matrix.config_type }}" == "6.1-diy.config" ]]; then
-            echo "CORE_tag_name=微型版" >> $GITHUB_ENV
+            echo "CORE_tag_name=微型版(无科学)" >> $GITHUB_ENV
             CORE_header="header/qualcommax_ipq807x_DEVICE_redmi_ax6-stock-small.config"
             echo "CORE_header=$CORE_header" >> $GITHUB_ENV
           else
@@ -215,25 +215,8 @@ jobs:
         id: codes
         working-directory: /workdir        
         run: |
-          # Set up compilation source code
-          if [[ "${{ env.CORE_URL }}" == *"openwrt/openwrt"* ]]; then
-              REPO_URL="https://github.com/openwrt/openwrt"
-              REPO_BRANCH="main"
-          elif [[ "${{ env.CORE_URL }}" == *"coolsnowwolf/lede"* ]]; then
-              REPO_URL="https://github.com/coolsnowwolf/lede"
-              REPO_BRANCH="master"
-          elif [[ "${{ env.CORE_URL }}" == *"immortalwrt/immortalwrt"* ]]; then
-              REPO_URL="https://github.com/immortalwrt/immortalwrt"
-              REPO_BRANCH="master"
-          else
-              REPO_URL="${{ env.CORE_URL }}"
-              REPO_BRANCH="${{ env.CORE_BRANCH }}"
-          fi
-          
-          if [[ $CORE_LINUX == *"5.15"* ]] ; then
-              REPO_URL="${{ env.CORE_URL }}"
-              REPO_BRANCH="${{ env.CORE_BRANCH }}"
-          fi
+          REPO_URL="${{ env.CORE_URL }}"
+          REPO_BRANCH="${{ env.CORE_BRANCH }}"
           
           df -hT $PWD
           git clone -q --single-branch --depth=1 --branch=${REPO_BRANCH} ${REPO_URL} openwrt

@@ -131,7 +131,7 @@ env:
 
 jobs:
   union_core:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: 清理服务器空间(Ubuntu)
         uses: rmoyulong/free-disk-space@main
@@ -169,7 +169,7 @@ jobs:
         run: |
           echo "警告⚠"
           echo "分配的服务器性能有限，若选择的插件过多，务必注意CPU性能！"
-          echo -e "已知CPU型号（降序）： 9V74 7763，8370C，8272CL，8171M，E5-2673 \n"
+          echo -e "已知CPU型号（降序）：  9V45 9V74 7763，8370C，8272CL，8171M，E5-2673 \n"
           echo "--------------------------CPU信息--------------------------"
           echo "CPU物理数量：$(cat /proc/cpuinfo | grep "physical id" | sort | uniq | wc -l)"
           echo -e "CPU核心信息：$(cat /proc/cpuinfo | grep name | cut -f2 -d: | uniq -c) \n"
@@ -183,23 +183,23 @@ jobs:
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
-          sudo -E apt-get -qq update --fix-missing
-          sudo -E apt-get -qq full-upgrade
+          sudo -E apt -yqq purge firefox
+          sudo -E apt -yqq update
+          sudo -E apt -yqq full-upgrade
+          sudo -E apt -yqq autoremove --purge
+          sudo -E apt -yqq autoclean
+          sudo -E apt -yqq clean
+          sudo -E apt -yqq install dos2unix libfuse-dev libxml2-dev python3-setools python3-setuptools libffi-dev pkg-config lib32z1-dev libpcre2-dev
+          sudo bash -c 'bash <(curl -sL https://build-scripts.immortalwrt.org/init_build_environment.sh)'
           
-          if [[ "${{ inputs.CORE_BRANCH }}" == *"openwrt-24.10"* ]]; then
-            sudo -E apt-get -qq install -y $(curl -fsSL https://raw.githubusercontent.com/rmoyulong/AX6-Actions_Lede/master/Ubuntu-2410.txt)
-           else
-            sudo -E apt-get -y install $(cat $GITHUB_WORKSPACE/Ubuntu-2204.txt)           
-          fi
-          
-          sudo -E apt-get -qq autoremove --purge
-          sudo -E apt-get -qq clean
+          sudo -E systemctl daemon-reload
+          sudo -E timedatectl set-timezone "Asia/Shanghai"
           sudo -E systemctl daemon-reload
           sudo timedatectl set-timezone "$TZ"
           sudo mkdir -p /workdir
           sudo chown $USER:$GROUPS /workdir
           echo "status=success" >> ${GITHUB_OUTPUT}
-          df -Th              
+          df -Th           
 
       - name: 初始化变量
         run: |
@@ -333,12 +333,6 @@ jobs:
           else
             ${GITHUB_WORKSPACE}/${CORE_DIY_P3_SH} "${CORE_FILES}" "${CORE_header}" "${{ env.CORE_SOURCE }}"
           fi
-          
-          if [[ "${{ inputs.CORE_DIY_P4_SH }}" == *"false"* ]]; then
-            echo "不需要执行 CORE_DIY_P4_SH"
-          else
-            ${GITHUB_WORKSPACE}/${CORE_DIY_P4_SH} "${{ inputs.CORE_META }}" "${{ inputs.CORE_IP }}"
-          fi 
 
       - name: 删除冲突的插件
         run: |
@@ -349,6 +343,13 @@ jobs:
           else
             ${GITHUB_WORKSPACE}/${CORE_remove}
           fi
+          
+          #openclash
+          if [[ "${{ inputs.CORE_DIY_P4_SH }}" == *"false"* ]]; then
+            echo "不需要执行 CORE_DIY_P4_SH"
+          else
+            ${GITHUB_WORKSPACE}/${CORE_DIY_P4_SH} "${{ inputs.CORE_META }}" "${{ inputs.CORE_IP }}"
+          fi          
           
       - name: 拷贝编译配置文件和插件初始化文件
         run: |
