@@ -21,8 +21,9 @@ on:
         - 主路由
         - 旁路由
         
+  #每周六编译一次，写的是 UTC 时间，对应北京时间 12:17
   schedule:
-    - cron: 0 4 1,15 * *
+    - cron: 17 4 * * 6
 #CI权限
 permissions: write-all
 #CI任务
