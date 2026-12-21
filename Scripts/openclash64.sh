@@ -31,12 +31,13 @@ GEO_MMDB_URL="https://github.com/alecthw/mmdb_china_ip_list/raw/release/lite/Cou
 #chmod +x ./files/tmp/clash_meta
 
 echo ">>> 下载 clash_meta 内核"
-wget ${CORE_URL} | tar xOvz > files/etc/openclash/core/clash_meta
+curl -sfL --retry 3 "${CORE_URL}" | tar xOz > files/etc/openclash/core/clash_meta
+[ -s files/etc/openclash/core/clash_meta ] || { echo "clash_meta 内核下载失败"; exit 1; }
 chmod +x files/etc/openclash/core/clash_meta
 
 echo ">>> 下载地理数据（失败不中断，刷好后可在界面里再下载）"
-wget ${GEOIP_URL}    > files/etc/openclash/GeoIP.dat    || { echo "  GeoIP 失败，跳过";       rm -f files/etc/openclash/GeoIP.dat; }
-wget ${GEOSITE_URL}  > files/etc/openclash/GeoSite.dat  || { echo "  GeoSite 失败，跳过";     rm -f files/etc/openclash/GeoSite.dat; }
-wget ${GEO_MMDB_URL} > files/etc/openclash/Country.mmdb || { echo "  Country.mmdb 失败，跳过"; rm -f files/etc/openclash/Country.mmdb; }
+curl -sfL --retry 3 "${GEOIP_URL}" > files/etc/openclash/GeoIP.dat    || { echo "  GeoIP 失败，跳过";       rm -f files/etc/openclash/GeoIP.dat; }
+curl -sfL --retry 3 "${GEOSITE_URL}" > files/etc/openclash/GeoSite.dat  || { echo "  GeoSite 失败，跳过";     rm -f files/etc/openclash/GeoSite.dat; }
+curl -sfL --retry 3 "${GEO_MMDB_URL}" > files/etc/openclash/Country.mmdb || { echo "  Country.mmdb 失败，跳过"; rm -f files/etc/openclash/Country.mmdb; }
 
 ls -lh files/etc/openclash/core files/etc/openclash
